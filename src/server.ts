@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 import { connectDb } from './config/db.js';
 import { env } from './config/env.js';
 import { authenticate } from './middleware/auth.js';
@@ -15,8 +16,25 @@ async function bootstrap() {
   await ensureSystemRoles();
 
   const app = express();
-  app.use(cors());
-  app.use(morgan('dev'));
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || env.corsOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error('CORS origin not allowed'));
+      },
+      credentials: true
+    })
+  );
+  app.use(
+    morgan((tokens, req, res) => {
+      const pathOnly = req.originalUrl.split('?')[0];
+      return `${tokens.method(req, res)} ${pathOnly} ${tokens.status(req, res)} ${tokens['response-time'](req, res)} ms`;
+    })
+  );
+  app.use(cookieParser());
   app.use(express.json());
   app.use(authenticate);
   let pluginState: PluginRuntimeState = { loaded: [], infos: [], webPages: [] };

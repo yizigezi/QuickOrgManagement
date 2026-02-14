@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { nanoid } from 'nanoid';
+import { env } from '../config/env.js';
 import { OrganizationModel } from '../models/organization.js';
 import { UserModel } from '../models/user.js';
 import { requireAuth } from '../middleware/auth.js';
+import { oauthStartRateLimit } from '../middleware/rateLimit.js';
 import { hashPassword, signToken } from '../services/auth.js';
 import { consumeState, exchangeCode, fetchOAuthUser, isOAuthProviderName, makeAuthRedirect } from '../services/oauth.js';
+import { setAuthCookie } from '../services/session.js';
 
 export const oauthRouter = Router();
 
@@ -13,13 +16,15 @@ function sanitizeRedirect(raw: string | undefined): string | undefined {
   try {
     const url = new URL(raw);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    const allowedOrigins = new Set([...env.corsOrigins, env.frontendOrigin]);
+    if (!allowedOrigins.has(url.origin)) return undefined;
     return url.toString();
   } catch {
     return undefined;
   }
 }
 
-oauthRouter.get('/:provider/start', async (req, res) => {
+oauthRouter.get('/:provider/start', oauthStartRateLimit, async (req, res) => {
   const provider = req.params.provider;
   if (!isOAuthProviderName(provider)) return res.status(404).json({ message: 'Unsupported provider' });
   try {
@@ -31,7 +36,7 @@ oauthRouter.get('/:provider/start', async (req, res) => {
   }
 });
 
-oauthRouter.get('/:provider/link/start', requireAuth, async (req, res) => {
+oauthRouter.get('/:provider/link/start', oauthStartRateLimit, requireAuth, async (req, res) => {
   const provider = req.params.provider;
   if (!isOAuthProviderName(provider)) return res.status(404).json({ message: 'Unsupported provider' });
   try {
@@ -123,9 +128,10 @@ oauthRouter.get('/:provider/callback', async (req, res) => {
   }
 
   const appToken = signToken({ id: String(user._id), orgId: String(user.orgId), roles: user.roles });
+  setAuthCookie(res, appToken);
   if (oauthState.redirectAfterLogin) {
     const redirectUrl = new URL(oauthState.redirectAfterLogin);
-    redirectUrl.searchParams.set('oauth_token', appToken);
+    redirectUrl.searchParams.set('oauth_login', 'success');
     res.redirect(302, redirectUrl.toString());
     return;
   }

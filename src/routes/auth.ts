@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { OrganizationModel } from '../models/organization.js';
 import { UserModel } from '../models/user.js';
 import { requireAuth } from '../middleware/auth.js';
+import { authRateLimit } from '../middleware/rateLimit.js';
 import { hashPassword, signToken, verifyPassword } from '../services/auth.js';
+import { clearAuthCookie, setAuthCookie } from '../services/session.js';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -28,7 +30,7 @@ const passwordSchema = z.object({
 
 export const authRouter = Router();
 
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', authRateLimit, async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json(parsed.error.flatten());
 
@@ -46,10 +48,11 @@ authRouter.post('/register', async (req, res) => {
   });
 
   const token = signToken({ id: String(user._id), orgId: String(user.orgId), roles: user.roles });
+  setAuthCookie(res, token);
   res.json({ token, user: { id: user._id, email: user.email, displayName: user.displayName, roles: user.roles } });
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', authRateLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json(parsed.error.flatten());
 
@@ -60,7 +63,13 @@ authRouter.post('/login', async (req, res) => {
   if (!ok) return res.status(401).json({ message: 'Invalid credentials' });
 
   const token = signToken({ id: String(user._id), orgId: String(user.orgId), roles: user.roles });
+  setAuthCookie(res, token);
   res.json({ token, user: { id: user._id, email: user.email, displayName: user.displayName, roles: user.roles } });
+});
+
+authRouter.post('/logout', (_req, res) => {
+  clearAuthCookie(res);
+  res.json({ message: 'Logged out' });
 });
 
 authRouter.get('/me', requireAuth, async (req, res) => {

@@ -43,6 +43,13 @@ npm --prefix web install
 cp .env.example .env
 ```
 
+关键安全配置：
+
+- `JWT_SECRET` 必须设置为强随机值（默认占位值将拒绝启动）
+- `CORS_ORIGINS` 只填允许访问的前端域名（逗号分隔）
+- `FRONTEND_ORIGIN` 用于 OAuth 回跳白名单
+- `COOKIE_SECURE=true` 仅在 HTTPS 下开启（生产环境建议开启）
+
 3. 启动后端
 
 ```bash
@@ -67,9 +74,10 @@ npm run dev:web
   - `http://localhost:3000/api/auth/oauth/google/callback`
   - `http://localhost:3000/api/auth/oauth/github/callback`
 - WebUI 登录页已提供「使用 Google 登录 / 使用 GitHub 登录」按钮。
-- 登录流程：前端请求 `/api/auth/oauth/:provider/start?redirect=<前端地址>`，授权成功后后端会重定向回前端并带上 `oauth_token` 自动完成登录。
+- 登录流程：前端请求 `/api/auth/oauth/:provider/start?redirect=<前端地址>`，授权成功后后端会设置 HttpOnly 会话 Cookie，并重定向回前端（`oauth_login=success`）。
 - 个人信息页支持绑定账号：`/api/auth/oauth/:provider/link/start?redirect=<前端地址>`，授权成功后回跳并提示绑定结果。
 - 个人信息页支持解绑账号：`DELETE /api/auth/oauth/:provider/link`。
+- 会话使用 HttpOnly Cookie（不再依赖 URL token）。
 
 ## 插件开发
 

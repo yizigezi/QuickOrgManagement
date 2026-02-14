@@ -1,6 +1,6 @@
 import { ComponentType, FormEvent, useEffect, useMemo, useState } from 'react';
 import * as ReactNS from 'react';
-import { api, clearToken, getToken, setToken, withAccessToken } from './api';
+import { api, clearToken, withAccessToken } from './api';
 import type { Announcement, ChatMessage, PluginInfo, PluginWebPage, User } from './types';
 
 const CORE_TABS = {
@@ -67,7 +67,6 @@ export function App() {
   }
 
   async function loadMe() {
-    if (!getToken()) return;
     try {
       const me = await api<User>('/api/auth/me');
       setUser(me);
@@ -125,12 +124,12 @@ export function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const oauthToken = params.get('oauth_token');
+    const oauthLogin = params.get('oauth_login');
     const oauthLink = params.get('oauth_link');
     const oauthProvider = params.get('oauth_provider');
     const oauthMessage = params.get('oauth_message');
-    if (oauthToken) {
-      setToken(oauthToken);
+    if (oauthLogin === 'success') {
+      alert('OAuth 登录成功');
     }
     if (oauthLink) {
       if (oauthLink === 'success') {
@@ -139,7 +138,7 @@ export function App() {
         alert(oauthMessage ?? `${oauthProvider ?? 'OAuth'} 绑定失败`);
       }
     }
-    if (oauthToken || oauthLink) {
+    if (oauthLogin || oauthLink) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     loadMe();
@@ -234,7 +233,6 @@ export function App() {
         email: fd.get('email'),
         password: fd.get('password')
       });
-      setToken(resp.token);
       setUser(resp.user);
       await loadMe();
       setError('');
@@ -254,7 +252,6 @@ export function App() {
         displayName: fd.get('displayName'),
         organizationName: fd.get('organizationName')
       });
-      setToken(resp.token);
       setUser(resp.user);
       await loadMe();
       setError('');
@@ -393,7 +390,8 @@ export function App() {
         </div>
         <md-filled-tonal-button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            await api('/api/auth/logout', 'POST');
             clearToken();
             setUser(null);
             setPluginPages([]);

@@ -1,15 +1,13 @@
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-let token = localStorage.getItem('qom_token') || '';
+let token = '';
 
 export function setToken(next: string) {
   token = next;
-  localStorage.setItem('qom_token', next);
 }
 
 export function clearToken() {
   token = '';
-  localStorage.removeItem('qom_token');
 }
 
 export function getToken() {
@@ -17,15 +15,13 @@ export function getToken() {
 }
 
 export function withAccessToken(path: string): string {
-  if (!token) return path;
-  const url = new URL(path, window.location.origin);
-  url.searchParams.set('access_token', token);
-  return `${url.pathname}${url.search}${url.hash}`;
+  return path;
 }
 
 export async function api<T>(path: string, method: HttpMethod = 'GET', body?: unknown): Promise<T> {
   const resp = await fetch(path, {
     method,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})

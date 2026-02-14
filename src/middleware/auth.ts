@@ -5,8 +5,8 @@ import { resolvePermissions } from '../services/permissions.js';
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
   const bearerToken = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
-  const queryToken = typeof req.query.access_token === 'string' ? req.query.access_token : '';
-  const token = bearerToken || (req.method === 'GET' ? queryToken : '');
+  const cookieToken = typeof req.cookies?.qom_token === 'string' ? req.cookies.qom_token : '';
+  const token = bearerToken || cookieToken;
   if (!token) return next();
   try {
     req.authUser = verifyToken(token);
