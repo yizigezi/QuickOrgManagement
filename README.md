@@ -25,7 +25,7 @@
 ## 目录
 
 - `src/`: 后端代码
-- `web/`: Vite + React 前端
+- `web/`: Vite + React 前端(目前是一坨)
 - `plugins/`: 服务端插件目录
 
 ## 启动
