@@ -1,0 +1,10 @@
+{
+  "id": "hello-plugin",
+  "name": "Hello Plugin",
+  "version": "1.0.0",
+  "description": "示例插件：演示插件页面注入与 React 原生挂载",
+  "author": "QuickOrgManagement",
+  "entry": "index.mjs",
+  "permissions": ["members:read"],
+  "homepage": "https://example.local/hello-plugin"
+}
